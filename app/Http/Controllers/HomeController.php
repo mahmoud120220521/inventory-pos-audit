@@ -144,6 +144,37 @@ class HomeController extends Controller
             ];
         });
 
+        // Never hand the view figures the signed-in user is not allowed to read.
+        $user = auth()->user();
+        $restricted = [
+            'read order' => ['total_revenue', 'today_revenue', 'completed_orders_count', 'today_orders_count', 'net_cash_flow'],
+            'read purchase' => ['total_purchases', 'purchases_count', 'net_cash_flow'],
+            'read expense' => ['total_expenses', 'expenses_count', 'net_cash_flow'],
+            'read return' => ['total_returns', 'returns_count', 'net_cash_flow'],
+            'read supplier' => ['suppliers_count'],
+            'read customer' => ['customers_count'],
+            'read product' => ['total_products', 'total_stock_units', 'low_stock_count', 'out_of_stock_count'],
+        ];
+        foreach ($restricted as $permission => $keys) {
+            if (! $user->can($permission)) {
+                $kpis = array_replace($kpis, array_fill_keys($keys, null));
+            }
+        }
+        if (! $user->can('read order')) {
+            $chartSeries['sales'] = [];
+            $chartSeries['seven_day_sales'] = null;
+            $paymentBreakdown = ['rows' => [], 'labels' => [], 'totals' => [], 'colors' => []];
+            $recentOrders = collect();
+            $topSellingProducts = collect();
+        }
+        if (! $user->can('read purchase')) {
+            $chartSeries['purchases'] = [];
+            $chartSeries['seven_day_purchases'] = null;
+        }
+        if (! $user->can('read product')) {
+            $lowStockProducts = collect();
+        }
+
         return view('dashboard', compact(
             'kpis',
             'chartSeries',

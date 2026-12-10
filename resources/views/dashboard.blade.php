@@ -26,6 +26,7 @@
     </div>
 
     <div class="row mb-4">
+        @can('read order')
         <div class="col-lg-3 col-sm-6 mb-3 mb-lg-0">
             <div class="ims-kpi-card h-100">
                 <div class="d-flex justify-content-between align-items-start" style="gap: 10px;">
@@ -40,7 +41,9 @@
                 </div>
             </div>
         </div>
+        @endcan
 
+        @can('read product')
         <div class="col-lg-3 col-sm-6 mb-3 mb-lg-0">
             <div class="ims-kpi-card h-100">
                 <div class="d-flex justify-content-between align-items-start" style="gap: 10px;">
@@ -55,22 +58,27 @@
                 </div>
             </div>
         </div>
+        @endcan
 
+        @canany(['read purchase', 'read expense'])
         <div class="col-lg-3 col-sm-6 mb-3 mb-sm-0">
             <div class="ims-kpi-card h-100">
                 <div class="d-flex justify-content-between align-items-start" style="gap: 10px;">
                     <div style="min-width: 0;">
                         <div class="ims-kpi-label">Total Outflow</div>
-                        <div class="ims-kpi-value text-warning">${{ number_format($kpis['total_purchases'] + $kpis['total_expenses'], 2) }}</div>
+                        <div class="ims-kpi-value text-warning">${{ number_format((float) $kpis['total_purchases'] + (float) $kpis['total_expenses'], 2) }}</div>
                         <div class="ims-kpi-sub text-muted">
-                            Purchases ${{ number_format($kpis['total_purchases'], 2) }} · Expenses ${{ number_format($kpis['total_expenses'], 2) }}
+                            @can('read purchase') Purchases ${{ number_format($kpis['total_purchases'], 2) }} @endcan
+                            @can('read expense') · Expenses ${{ number_format($kpis['total_expenses'], 2) }} @endcan
                         </div>
                     </div>
                     <span class="ims-kpi-icon ims-kpi-icon-warning"><i class="fa fa-credit-card"></i></span>
                 </div>
             </div>
         </div>
+        @endcanany
 
+        @can('read return')
         <div class="col-lg-3 col-sm-6">
             <div class="ims-kpi-card h-100">
                 <div class="d-flex justify-content-between align-items-start" style="gap: 10px;">
@@ -78,15 +86,19 @@
                         <div class="ims-kpi-label">Sales Returns</div>
                         <div class="ims-kpi-value text-danger">${{ number_format($kpis['total_returns'], 2) }}</div>
                         <div class="ims-kpi-sub text-muted">
-                            {{ $kpis['returns_count'] }} returns · {{ $kpis['customers_count'] }} customers · {{ $kpis['suppliers_count'] }} suppliers
+                            {{ $kpis['returns_count'] }} returns
+                            @can('read customer') · {{ $kpis['customers_count'] }} customers @endcan
+                            @can('read supplier') · {{ $kpis['suppliers_count'] }} suppliers @endcan
                         </div>
                     </div>
                     <span class="ims-kpi-icon ims-kpi-icon-danger"><i class="fa fa-undo"></i></span>
                 </div>
             </div>
         </div>
+        @endcan
     </div>
 
+    @can('read order')
     <div class="row">
         <div class="col-lg-8">
             <div class="ibox">
@@ -96,7 +108,7 @@
                     </div>
                     <div class="d-flex align-items-center" style="gap: 16px;">
                         <span class="small text-muted">7d Sales: <strong class="text-primary">${{ number_format($chartSeries['seven_day_sales'], 2) }}</strong></span>
-                        <span class="small text-muted">7d Purchases: <strong class="text-success">${{ number_format($chartSeries['seven_day_purchases'], 2) }}</strong></span>
+                        @can('read purchase') <span class="small text-muted">7d Purchases: <strong class="text-success">${{ number_format($chartSeries['seven_day_purchases'], 2) }}</strong></span> @endcan
                     </div>
                 </div>
                 <div class="ibox-body">
@@ -140,8 +152,10 @@
             </div>
         </div>
     </div>
+    @endcan
 
     <div class="row">
+        @can('read order')
         <div class="col-lg-7">
             <div class="ibox">
                 <div class="ibox-head">
@@ -194,8 +208,10 @@
                 </div>
             </div>
         </div>
+        @endcan
 
         <div class="col-lg-5">
+            @can('read product')
             <div class="ibox">
                 <div class="ibox-head">
                     <div class="ibox-title">Low Stock Alerts (&le; 5)</div>
@@ -228,7 +244,9 @@
                     @endif
                 </div>
             </div>
+            @endcan
 
+            @can('read order')
             <div class="ibox">
                 <div class="ibox-head">
                     <div class="ibox-title">Top Selling Products</div>
@@ -259,6 +277,7 @@
                     @endif
                 </div>
             </div>
+            @endcan
         </div>
     </div>
 @endsection
