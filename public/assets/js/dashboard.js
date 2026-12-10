@@ -25,7 +25,8 @@
                         borderWidth: 1,
                         data: series.purchases
                     }
-                ]
+                // A series the user may not read arrives empty: leave it out of the legend.
+                ].filter(function (dataset) { return dataset.data.length > 0; })
             },
             options: {
                 responsive: true,
