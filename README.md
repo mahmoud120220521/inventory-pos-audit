@@ -1,3 +1,46 @@
+# Assignment 4: production readiness audit (WEBC3301)
+
+تقييم مشروع مفتوح المصدر قائم ([hassanrazadev/LaravelInventoryWithPOS](https://github.com/hassanrazadev/LaravelInventoryWithPOS)، رخصة MIT) من ناحية الأمان والأداء وقاعدة البيانات وجودة الكود والاختبارات، باستخدام Claude Code ومهارات جاهزة. وصف المشروع الأصلي يبدأ بعد هذا القسم.
+
+## المهارات (`.claude/skills`)
+
+| المجال | المهارة | المصدر |
+|---|---|---|
+| الأمان | `security-audit` | lufox-digital/security-audit-skill |
+| الأمان | `lc-security-audit` | edulazaro/laraclaude |
+| الأداء | `lc-cache-opportunities` | edulazaro/laraclaude |
+| قاعدة البيانات | `lc-find-n-plus-one`، `lc-slow-queries`، `lc-check-foreign-keys` | edulazaro/laraclaude |
+| مراجعة الكود | `laravel-best-practices` | laravel/boost |
+| الاختبارات | `testing-best-practices`، `lc-test-coverage` | laravel/boost و edulazaro/laraclaude |
+
+## التقارير (`docs`)
+
+- [الأمان](docs/SECURITY_REPORT.md)
+- [الأداء](docs/PERFORMANCE_REPORT.md)
+- [قاعدة البيانات](docs/DATABASE_REPORT.md)
+- [مراجعة الكود](docs/CODE_REVIEW_REPORT.md)
+- [الاختبارات](docs/TESTING_REPORT.md)
+- [التحسينات: قبل وبعد](docs/IMPROVEMENTS.md)
+
+التقارير الخمسة الأولى تصف المشروع قبل التعديل.
+
+## التشغيل والاختبار
+
+يحتاج PHP 8.4 و Composer.
+
+```bash
+composer install
+cp .env.example .env      # ثم DB_CONNECTION=sqlite واحذف DB_DATABASE
+php artisan key:generate
+touch database/database.sqlite
+php artisan storage:link
+php artisan migrate --seed
+php artisan test
+php artisan serve
+```
+
+---
+
 # Laravel Inventory Management with POS (IMS-POS)
 
 [![CI](https://github.com/hassanrazadev/LaravelInventoryWithPOS/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/hassanrazadev/LaravelInventoryWithPOS/actions/workflows/ci.yml)
