@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,11 @@ class UserFormRequest extends FormRequest
             'email' => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($userId)],
             'password' => [$isUpdate ? 'nullable' : 'required', 'string', 'min:6', 'confirmed'],
             'roles' => ['required', 'array', 'min:1'],
-            'roles.*' => ['required', 'string', 'exists:roles,name'],
+            'roles.*' => ['required', 'string', 'exists:roles,name', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($value === 'admin' && ! $this->user()->hasRole('admin')) {
+                    $fail('Only an admin can assign the admin role.');
+                }
+            }],
             'email_verified' => ['nullable', 'boolean'],
         ];
     }

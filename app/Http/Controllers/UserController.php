@@ -86,6 +86,8 @@ class UserController extends Controller implements HasMiddleware
         $validated = $request->validated();
         $user = User::withTrashed()->findOrFail($id);
 
+        abort_unless($this->canManage($user), 403, 'Only an admin can change an admin account.');
+
         $removingAdmin = $user->hasRole('admin') && ! in_array('admin', $validated['roles'], true);
         if ($removingAdmin) {
             $otherAdmins = User::role('admin')->where('id', '!=', $user->id)->count();
@@ -131,6 +133,20 @@ class UserController extends Controller implements HasMiddleware
 
         $user = User::withTrashed()->findOrFail($id);
 
+        if (! $this->canManage($user)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only an admin can change an admin account.',
+            ]);
+        }
+
+        if (! $user->trashed() && $this->isLastActiveAdmin($user)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cannot deactivate the last remaining admin user.',
+            ]);
+        }
+
         if ($user->trashed()) {
             $user->restore();
         } else {
@@ -154,7 +170,14 @@ class UserController extends Controller implements HasMiddleware
 
         $user = User::withTrashed()->findOrFail($id);
 
-        if ($user->hasRole('admin') && User::role('admin')->where('id', '!=', $user->id)->count() === 0) {
+        if (! $this->canManage($user)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only an admin can change an admin account.',
+            ]);
+        }
+
+        if ($this->isLastActiveAdmin($user)) {
             return response()->json([
                 'status' => false,
                 'message' => 'Cannot delete the last remaining admin user.',
@@ -174,5 +197,15 @@ class UserController extends Controller implements HasMiddleware
             'status' => true,
             'message' => 'User was deleted.',
         ]);
+    }
+
+    private function canManage(User $target): bool
+    {
+        return ! $target->hasRole('admin') || auth()->user()->hasRole('admin');
+    }
+
+    private function isLastActiveAdmin(User $user): bool
+    {
+        return $user->hasRole('admin') && User::role('admin')->where('id', '!=', $user->id)->count() === 0;
     }
 }
