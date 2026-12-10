@@ -62,6 +62,13 @@
                 </div>
             </div>
             <div class="ibox-body">
+                <form method="GET" action="{{ route('products.index') }}" class="form-inline justify-content-end mb-3">
+                    @if($stockFilter)
+                        <input type="hidden" name="stock" value="{{ $stockFilter }}">
+                    @endif
+                    <input type="search" name="q" value="{{ $search }}" class="form-control form-control-sm mr-2" placeholder="Search name or code" aria-label="Search products">
+                    <button type="submit" class="btn btn-sm btn-primary">Search</button>
+                </form>
                 <div class="table-responsive">
                 <table class="table table-striped table-bordered table-hover" id="products-table" cellspacing="0" width="100%">
                     <thead>
@@ -122,6 +129,10 @@
                     </tbody>
                 </table>
                 </div>
+                <div class="d-flex justify-content-between align-items-center flex-wrap mt-3">
+                    <span class="text-muted small">{{ $products->total() }} results</span>
+                    {{ $products->links('pagination::bootstrap-4') }}
+                </div>
             </div>
         </div>
     </div>
@@ -131,7 +142,10 @@
     <script src="{{asset('assets/js/datatables.min.js')}}" type="text/javascript"></script>
     <script type="text/javascript">
         let dataTable = $('#products-table').DataTable({
-            pageLength: 10,
+            // Paging and search are done by the server.
+            paging: false,
+            searching: false,
+            info: false,
             responsive: true
         });
 

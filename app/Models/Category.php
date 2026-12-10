@@ -118,13 +118,15 @@ class Category extends Model
                     $q->where('parent_id', '!=', $exceptId)->orWhere('parent_id', null);
                 });
             })
-            ->when(is_null($exceptId), function ($query) {
-                $query->with([
-                    'parent' => function ($parentQ) {
-                        $parentQ->withTrashed();
-                    },
-                ]);
-            })
+            // format() reads all of these for every row.
+            ->with([
+                'parent' => function ($parentQ) {
+                    $parentQ->withTrashed();
+                },
+                'products',
+                'createdBy',
+                'updatedBy',
+            ])
             ->get()->map(function ($category) {
                 return $category->format();
             });
