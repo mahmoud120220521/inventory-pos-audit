@@ -161,6 +161,13 @@ class UserController extends Controller implements HasMiddleware
             ]);
         }
 
+        if ($user->hasBusinessRecords()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cannot permanently delete a user who has records. Deactivate instead.',
+            ]);
+        }
+
         $user->forceDelete();
 
         return response()->json([

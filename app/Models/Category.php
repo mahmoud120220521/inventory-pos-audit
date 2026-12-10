@@ -263,6 +263,13 @@ class Category extends Model
         $category = $this::withTrashed()->where('id', $id)->firstOrFail();
         $data = [];
         if ($category) {
+            if (Product::withTrashed()->where('category_id', $id)->exists() || self::withTrashed()->where('parent_id', $id)->exists()) {
+                return [
+                    'status' => false,
+                    'message' => 'Cannot permanently delete a category that has products or subcategories. Deactivate instead.',
+                ];
+            }
+
             $oldImage = $category->category_image;
             $category->forceDelete();
             if ($oldImage && Storage::disk('public')->exists($oldImage)) {

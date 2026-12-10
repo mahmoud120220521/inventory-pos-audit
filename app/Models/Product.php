@@ -72,6 +72,13 @@ class Product extends Model
     }
     // ===================== ORM Definition END ===================== //
 
+    public function hasHistory(): bool
+    {
+        return OrderDetail::withTrashed()->where('product_id', $this->id)->exists()
+            || $this->purchases()->withTrashed()->exists()
+            || SaleReturn::withTrashed()->where('product_id', $this->id)->exists();
+    }
+
     /**
      * get specified product by id
      *
@@ -251,6 +258,13 @@ class Product extends Model
         $product = $this::withTrashed()->where('id', $id)->firstOrFail();
         $data = [];
         if ($product) {
+            if ($product->hasHistory()) {
+                return [
+                    'status' => false,
+                    'message' => 'Cannot permanently delete a product with sales or purchase records. Deactivate instead.',
+                ];
+            }
+
             $oldImage = $product->product_image;
             $product->forceDelete();
             if ($oldImage && Storage::disk('public')->exists($oldImage)) {

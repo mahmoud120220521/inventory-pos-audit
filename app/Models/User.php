@@ -62,6 +62,20 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether this user created sales, stock or accounting records that must be kept.
+     */
+    public function hasBusinessRecords(): bool
+    {
+        foreach ([Order::class, Purchase::class, Product::class, Category::class, Supplier::class, Customer::class, Expense::class] as $model) {
+            if ($model::withTrashed()->where('created_by', $this->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Attempt user login with optional remember-me persistence.
      */
     public function doLogin(array $params): array
