@@ -51,29 +51,40 @@ class ProductController extends Controller implements HasMiddleware
             ? $request->query('stock')
             : null;
 
-        $allProducts = $this->product->getProducts(true);
-        $activeProducts = $allProducts->filter(fn (array $product): bool => $product['deleted_at'] === null);
+        $search = trim((string) $request->query('q', ''));
 
         $stats = [
-            'total_products' => $activeProducts->count(),
-            'total_units' => (int) $activeProducts->sum('quantity'),
-            'low_stock' => $activeProducts->filter(fn (array $product): bool => (int) $product['quantity'] > 0 && (int) $product['quantity'] <= 5)->count(),
-            'out_of_stock' => $activeProducts->filter(fn (array $product): bool => (int) $product['quantity'] <= 0)->count(),
+            'total_products' => Product::count(),
+            'total_units' => (int) Product::sum('quantity'),
+            'low_stock' => Product::where('quantity', '>', 0)->where('quantity', '<=', 5)->count(),
+            'out_of_stock' => Product::where('quantity', '<=', 0)->count(),
         ];
 
-        $products = $stockFilter === null
-            ? $allProducts
-            : $allProducts->filter(function (array $product) use ($stockFilter): bool {
-                $qty = (int) $product['quantity'];
+        $products = Product::withTrashed()
+            ->with(['category' => fn ($query) => $query->withTrashed()])
+            ->when($stockFilter === 'in_stock', fn ($query) => $query->where('quantity', '>', 0))
+            ->when($stockFilter === 'low_stock', fn ($query) => $query->where('quantity', '>', 0)->where('quantity', '<=', 5))
+            ->when($stockFilter === 'out_of_stock', fn ($query) => $query->where('quantity', '<=', 0))
+            ->when($search !== '', fn ($query) => $query->where(fn ($match) => $match
+                ->where('product_name', 'like', "%{$search}%")
+                ->orWhere('product_code', 'like', "%{$search}%")))
+            ->orderBy('id')
+            ->paginate(25)
+            ->withQueryString()
+            ->through(fn (Product $product): array => [
+                'id' => $product->id,
+                'product_name' => $product->product_name,
+                'product_code' => $product->product_code,
+                'product_slug' => $product->product_slug,
+                'product_image' => asset('storage/'.$product->product_image),
+                'category' => $product->category ? $product->category->category_name : '-',
+                'sale_price' => $product->sale_price,
+                'quantity' => $product->quantity,
+                'created_at' => $product->created_at,
+                'deleted_at' => $product->deleted_at,
+            ]);
 
-                return match ($stockFilter) {
-                    'in_stock' => $qty > 0,
-                    'low_stock' => $qty > 0 && $qty <= 5,
-                    'out_of_stock' => $qty <= 0,
-                };
-            })->values();
-
-        return view('products.index', compact('products', 'stats', 'stockFilter'));
+        return view('products.index', compact('products', 'stats', 'stockFilter', 'search'));
     }
 
     /**

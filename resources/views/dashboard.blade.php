@@ -104,7 +104,7 @@
             <div class="ibox">
                 <div class="ibox-head flex-wrap" style="gap: 8px;">
                     <div>
-                        <div class="ibox-title">Sales vs Purchases (Last 7 Days)</div>
+                        <div class="ibox-title">{{ auth()->user()->can('read purchase') ? 'Sales vs Purchases' : 'Sales' }} (Last 7 Days)</div>
                     </div>
                     <div class="d-flex align-items-center" style="gap: 16px;">
                         <span class="small text-muted">7d Sales: <strong class="text-primary">${{ number_format($chartSeries['seven_day_sales'], 2) }}</strong></span>
