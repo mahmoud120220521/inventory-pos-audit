@@ -141,9 +141,12 @@ class SaleReturnController extends Controller implements HasMiddleware
                 && $validated['return_price'] !== null
                 && $validated['return_price'] !== '';
 
+            $maxRefund = $order->maxRefund((float) $detail->unit_price, $qty);
             $returnPrice = $hasExplicitPrice
                 ? round((float) $validated['return_price'], 2)
-                : round((float) $detail->unit_price * $qty, 2);
+                : min(round((float) $detail->unit_price * $qty, 2), $maxRefund);
+
+            $this->ensureRefundWithinLimit($returnPrice, $maxRefund);
 
             SaleReturn::create([
                 'order_id' => $order->id,
@@ -192,9 +195,20 @@ class SaleReturnController extends Controller implements HasMiddleware
     {
         $saleReturn = SaleReturn::findOrFail($id);
         $validated = $request->validated();
+        $returnPrice = round((float) $validated['return_price'], 2);
+
+        $order = Order::withTrashed()->findOrFail($saleReturn->order_id);
+        $detail = OrderDetail::withTrashed()
+            ->where('order_id', $order->id)
+            ->where('product_id', $saleReturn->product_id)
+            ->firstOrFail();
+        $this->ensureRefundWithinLimit(
+            $returnPrice,
+            $order->maxRefund((float) $detail->unit_price, (int) $saleReturn->quantity, $saleReturn->id),
+        );
 
         $saleReturn->update([
-            'return_price' => round((float) $validated['return_price'], 2),
+            'return_price' => $returnPrice,
             'reason' => $validated['reason'] ?? null,
             'updated_by' => auth()->id(),
         ]);
@@ -209,7 +223,12 @@ class SaleReturnController extends Controller implements HasMiddleware
         DB::transaction(function () use ($id): void {
             $saleReturn = SaleReturn::withTrashed()->lockForUpdate()->findOrFail($id);
 
-            if ($saleReturn->restock) {
+            // Cancelling the order already left these units in stock, so only undo
+            // the restock while the order still stands.
+            $orderCancelled = Order::withTrashed()->whereKey($saleReturn->order_id)
+                ->value('status') === Order::STATUS_CANCELLED;
+
+            if ($saleReturn->restock && ! $orderCancelled) {
                 $product = Product::withTrashed()->lockForUpdate()->find($saleReturn->product_id);
                 if ($product) {
                     $product->update([
@@ -225,5 +244,14 @@ class SaleReturnController extends Controller implements HasMiddleware
             'status' => true,
             'message' => 'Sales return was deleted.',
         ]);
+    }
+
+    private function ensureRefundWithinLimit(float $amount, float $limit): void
+    {
+        if ($amount > $limit + 0.005) {
+            throw ValidationException::withMessages([
+                'return_price' => 'The refund cannot exceed '.number_format($limit, 2).', the amount paid for these units.',
+            ]);
+        }
     }
 }

@@ -266,12 +266,7 @@ class OrderController extends Controller implements HasMiddleware
                 ];
             }
 
-            $details = OrderDetail::withTrashed()->where('order_id', $order->id)->get();
-            foreach ($details as $detail) {
-                Product::withTrashed()
-                    ->where('id', $detail->product_id)
-                    ->increment('quantity', $detail->quantity);
-            }
+            $order->restoreStock();
 
             $order->update([
                 'status' => Order::STATUS_CANCELLED,
@@ -319,12 +314,7 @@ class OrderController extends Controller implements HasMiddleware
             $order = Order::withTrashed()->lockForUpdate()->findOrFail($id);
 
             if ($order->status === Order::STATUS_COMPLETED) {
-                $details = OrderDetail::withTrashed()->where('order_id', $order->id)->get();
-                foreach ($details as $detail) {
-                    Product::withTrashed()
-                        ->where('id', $detail->product_id)
-                        ->increment('quantity', $detail->quantity);
-                }
+                $order->restoreStock();
             }
 
             $order->forceDelete();

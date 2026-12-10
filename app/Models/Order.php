@@ -86,6 +86,39 @@ class Order extends Model
     /**
      * Generate a unique invoice/order number for POS checkouts.
      */
+    /**
+     * Put the sold units back into stock, skipping those a sales return already handled.
+     */
+    public function restoreStock(): void
+    {
+        $returned = SaleReturn::where('order_id', $this->id)
+            ->get(['product_id', 'quantity'])
+            ->groupBy('product_id')
+            ->map(fn ($returns): int => (int) $returns->sum('quantity'));
+
+        foreach (OrderDetail::withTrashed()->where('order_id', $this->id)->get() as $detail) {
+            $quantity = $detail->quantity - (int) $returned->get($detail->product_id, 0);
+            if ($quantity > 0) {
+                Product::withTrashed()->where('id', $detail->product_id)->increment('quantity', $quantity);
+            }
+        }
+    }
+
+    /**
+     * The most that can be refunded: the price actually paid for these units (after
+     * discount and tax), never more than what is left of the order total.
+     */
+    public function maxRefund(float $unitPrice, int $quantity, ?int $exceptReturnId = null): float
+    {
+        $subTotal = (float) $this->sub_total;
+        $paidShare = $subTotal > 0 ? $unitPrice * $quantity * (float) $this->total / $subTotal : 0.0;
+        $refunded = (float) SaleReturn::where('order_id', $this->id)
+            ->when($exceptReturnId, fn ($query) => $query->whereKeyNot($exceptReturnId))
+            ->sum('return_price');
+
+        return round(max(0, min($paidShare, (float) $this->total - $refunded)), 2);
+    }
+
     public static function generateOrderNumber(): string
     {
         do {
