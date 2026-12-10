@@ -24,12 +24,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
     Route::get('user/login', [AuthController::class, 'showLogin'])->name('user.login');
-    Route::post('user/do-login', [AuthController::class, 'doLogin'])->name('user.doLogin');
+    Route::post('user/do-login', [AuthController::class, 'doLogin'])->name('user.doLogin')
+        ->middleware('throttle:auth');
 
     Route::get('user/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('user/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::post('user/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email')
+        ->middleware('throttle:auth');
     Route::get('user/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-    Route::post('user/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+    Route::post('user/reset-password', [AuthController::class, 'resetPassword'])->name('password.update')
+        ->middleware('throttle:auth');
 });
 
 Route::middleware('user')->group(function (): void {
