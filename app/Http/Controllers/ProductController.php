@@ -51,7 +51,8 @@ class ProductController extends Controller implements HasMiddleware
             ? $request->query('stock')
             : null;
 
-        $search = trim((string) $request->query('q', ''));
+        $query = $request->query('q');
+        $search = is_string($query) ? trim($query) : '';
 
         $stats = [
             'total_products' => Product::count(),

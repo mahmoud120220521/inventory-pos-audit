@@ -47,6 +47,11 @@ class ListPerformanceTest extends TestCase
         $this->assertSame($before, array_map($this->queriesFor(...), $urls));
     }
 
+    public function test_an_array_search_term_is_ignored(): void
+    {
+        $this->get(route('products.index', ['q' => ['a']]))->assertOk();
+    }
+
     public function test_product_list_is_paginated_and_searchable(): void
     {
         $category = Category::firstOrFail();
